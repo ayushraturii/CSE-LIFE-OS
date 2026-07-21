@@ -1,0 +1,16 @@
+{
+  "name": "Workflow 3 - Daily Planner",
+  "nodes": [
+    {"parameters": {"triggerTimes": {"item": [{"hour": 8, "minute": 0}]}}, "id": "Cron_Daily8AM", "name": "Cron Daily 8AM", "type": "n8n-nodes-base.cron", "typeVersion": 1, "position": [220, 220]},
+    {"parameters": {"operation": "find", "collection": "users"}, "id": "Mongo_FetchUsers", "name": "Fetch Users", "type": "n8n-nodes-base.mongoDb", "typeVersion": 1, "position": [460, 220]},
+    {"parameters": {"operation": "find", "collection": "burnout_scores"}, "id": "Mongo_GetBurnout", "name": "Get Burnout Score", "type": "n8n-nodes-base.mongoDb", "typeVersion": 1, "position": [700, 220]},
+    {"parameters": {"url": "={{$env.BACKEND_BASE_URL}}/api/roadmap/generate", "method": "POST", "sendBody": true, "specifyBody": "json", "jsonBody": "={\"target_company\":\"Amazon\",\"duration_months\":6,\"current_level\":\"3rd year CSE\"}"}, "id": "HTTP_GenerateDaily", "name": "Generate Daily Tasks", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4, "position": [940, 220]},
+    {"parameters": {"fromEmail": "noreply@example.com", "toEmail": "user@example.com", "subject": "Daily Plan", "text": "Your daily plan is ready."}, "id": "Notify_Daily", "name": "Send Notification", "type": "n8n-nodes-base.emailSend", "typeVersion": 2, "position": [1180, 220]}
+  ],
+  "connections": {
+    "Cron Daily 8AM": {"main": [[{"node":"Fetch Users","type":"main","index":0}]]},
+    "Fetch Users": {"main": [[{"node":"Get Burnout Score","type":"main","index":0}]]},
+    "Get Burnout Score": {"main": [[{"node":"Generate Daily Tasks","type":"main","index":0}]]},
+    "Generate Daily Tasks": {"main": [[{"node":"Send Notification","type":"main","index":0}]]}
+  }
+}

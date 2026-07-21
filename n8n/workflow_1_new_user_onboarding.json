@@ -1,0 +1,42 @@
+{
+  "name": "Workflow 1 - New User Onboarding",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "user-created",
+        "httpMethod": "POST",
+        "responseMode": "responseNode"
+      },
+      "id": "Webhook_UserCreated",
+      "name": "Webhook User Created",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [220, 220]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $json;\nreturn [{\n  json: {\n    ok: true,\n    event: 'user_created',\n    received: {\n      user_id: input.user_id || null,\n      email: input.email || null,\n      name: input.name || null\n    },\n    message: 'Webhook received successfully. Add optional Mongo/Email nodes after credentials are configured.'\n  }\n}];"
+      },
+      "id": "Fn_Ack",
+      "name": "Build Acknowledgement",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [520, 220]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{$json}}"
+      },
+      "id": "Respond",
+      "name": "Respond Node",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [800, 220]
+    }
+  ],
+  "connections": {
+    "Webhook User Created": {"main": [[{"node": "Build Acknowledgement", "type": "main", "index": 0}]]},
+    "Build Acknowledgement": {"main": [[{"node": "Respond Node", "type": "main", "index": 0}]]}
+  }
+}

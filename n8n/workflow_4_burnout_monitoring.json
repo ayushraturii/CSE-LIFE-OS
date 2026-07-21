@@ -1,0 +1,18 @@
+{
+  "name": "Workflow 4 - Burnout Monitoring",
+  "nodes": [
+    {"parameters": {"triggerTimes": {"item": [{"hour": 23, "minute": 0}]}}, "id": "Cron_Nightly", "name": "Cron Nightly", "type": "n8n-nodes-base.cron", "typeVersion": 1, "position": [220, 220]},
+    {"parameters": {"operation": "find", "collection": "activity_logs"}, "id": "Mongo_Logs", "name": "Fetch Activity Logs", "type": "n8n-nodes-base.mongoDb", "typeVersion": 1, "position": [460, 220]},
+    {"parameters": {"url": "={{$env.BACKEND_BASE_URL}}/api/burnout/predict", "method": "POST", "sendBody": true, "specifyBody": "json", "jsonBody": "={\"time_spent\":6,\"tasks_completed\":2,\"tasks_skipped\":2,\"inactive_days\":1,\"stress_level\":4}"}, "id": "HTTP_ML", "name": "Call Burnout ML API", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4, "position": [700, 220]},
+    {"parameters": {"conditions": {"string": [{"value1": "={{$json.burnout}}", "operation": "equal", "value2": "HIGH"}]}}, "id": "IF_High", "name": "If HIGH", "type": "n8n-nodes-base.if", "typeVersion": 2, "position": [940, 220]},
+    {"parameters": {"url": "={{$env.BACKEND_BASE_URL}}/api/roadmap/generate", "method": "POST", "sendBody": true, "specifyBody": "json", "jsonBody": "={\"target_company\":\"Amazon\",\"duration_months\":6,\"current_level\":\"3rd year CSE\"}"}, "id": "HTTP_ModifyRoadmap", "name": "Modify Roadmap", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4, "position": [1180, 170]},
+    {"parameters": {"fromEmail": "noreply@example.com", "toEmail": "user@example.com", "subject": "Burnout Alert", "text": "We adjusted your roadmap to reduce burnout risk."}, "id": "Email_Suggest", "name": "Send Suggestion", "type": "n8n-nodes-base.emailSend", "typeVersion": 2, "position": [1420, 170]}
+  ],
+  "connections": {
+    "Cron Nightly": {"main": [[{"node":"Fetch Activity Logs","type":"main","index":0}]]},
+    "Fetch Activity Logs": {"main": [[{"node":"Call Burnout ML API","type":"main","index":0}]]},
+    "Call Burnout ML API": {"main": [[{"node":"If HIGH","type":"main","index":0}]]},
+    "If HIGH": {"main": [[{"node":"Modify Roadmap","type":"main","index":0}], []]},
+    "Modify Roadmap": {"main": [[{"node":"Send Suggestion","type":"main","index":0}]]}
+  }
+}

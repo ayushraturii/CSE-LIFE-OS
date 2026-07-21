@@ -1,0 +1,12 @@
+{
+  "name": "Workflow 6 - Habit Reminder Daily",
+  "nodes": [
+    {"parameters": {"triggerTimes": {"item": [{"hour": 7, "minute": 30}]}}, "id": "Cron_Habit", "name": "Cron Habit Reminder", "type": "n8n-nodes-base.cron", "typeVersion": 1, "position": [200, 200]},
+    {"parameters": {"operation": "find", "collection": "habits"}, "id": "Mongo_Habits", "name": "Fetch Active Habits", "type": "n8n-nodes-base.mongoDb", "typeVersion": 1, "position": [460, 200]},
+    {"parameters": {"operation": "insert", "collection": "notifications"}, "id": "Mongo_Notify", "name": "Create Habit Notifications", "type": "n8n-nodes-base.mongoDb", "typeVersion": 1, "position": [720, 200]}
+  ],
+  "connections": {
+    "Cron Habit Reminder": {"main": [[{"node":"Fetch Active Habits","type":"main","index":0}]]},
+    "Fetch Active Habits": {"main": [[{"node":"Create Habit Notifications","type":"main","index":0}]]}
+  }
+}

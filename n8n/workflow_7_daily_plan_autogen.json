@@ -1,0 +1,13 @@
+{
+  "name": "Workflow 7 - Daily Plan Autogen",
+  "nodes": [
+    {"parameters": {"triggerTimes": {"item": [{"hour": 6, "minute": 45}]}}, "id": "Cron_Plan", "name": "Cron Daily Plan", "type": "n8n-nodes-base.cron", "typeVersion": 1, "position": [200, 220]},
+    {"parameters": {"operation": "find", "collection": "users"}, "id": "Mongo_Users", "name": "Fetch Users", "type": "n8n-nodes-base.mongoDb", "typeVersion": 1, "position": [450, 220]},
+    {"parameters": {"url": "={{$env.BACKEND_BASE_URL}}/api/orchestration/internal/generate-plan?user_id={{$json._id}}", "method": "POST", "sendHeaders": true, "headerParameters": {"parameters": [{"name": "x-event-token", "value": "={{$env.INTERNAL_EVENT_TOKEN}}"}] } }, "id": "HTTP_Gen", "name": "Generate Plan", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4, "position": [720, 180]},
+    {"parameters": {"url": "={{$env.BACKEND_BASE_URL}}/api/orchestration/internal/create-notification?user_id={{$json._id}}&title=Daily%20Plan%20Ready&message=Your%20adaptive%20plan%20is%20generated", "method": "POST", "sendHeaders": true, "headerParameters": {"parameters": [{"name": "x-event-token", "value": "={{$env.INTERNAL_EVENT_TOKEN}}"}] } }, "id": "HTTP_Notify", "name": "Create Plan Notification", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4, "position": [720, 280]}
+  ],
+  "connections": {
+    "Cron Daily Plan": {"main": [[{"node":"Fetch Users","type":"main","index":0}]]},
+    "Fetch Users": {"main": [[{"node":"Generate Plan","type":"main","index":0}, {"node":"Create Plan Notification","type":"main","index":0}]]}
+  }
+}

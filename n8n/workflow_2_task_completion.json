@@ -1,0 +1,42 @@
+{
+  "name": "Workflow 2 - Task Completion",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "task-completed",
+        "httpMethod": "POST",
+        "responseMode": "responseNode"
+      },
+      "id": "Webhook_TaskCompleted",
+      "name": "Webhook Task Completed",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [220, 240]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $json;\nreturn [{\n  json: {\n    ok: true,\n    event: 'task_completed',\n    received: {\n      user_id: input.user_id || null,\n      task_id: input.task_id || null\n    },\n    productivity_metrics: {\n      time_spent: 1,\n      tasks_completed: 1,\n      tasks_skipped: 0,\n      inactive_days: 0,\n      stress_level: 2\n    },\n    message: 'Webhook received successfully. Add Mongo/Burnout nodes after credentials and auth are configured.'\n  }\n}];"
+      },
+      "id": "Fn_Ack",
+      "name": "Build Acknowledgement",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [520, 240]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{$json}}"
+      },
+      "id": "Respond",
+      "name": "Respond Node",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [820, 240]
+    }
+  ],
+  "connections": {
+    "Webhook Task Completed": {"main": [[{"node":"Build Acknowledgement","type":"main","index":0}]]},
+    "Build Acknowledgement": {"main": [[{"node":"Respond Node","type":"main","index":0}]]}
+  }
+}

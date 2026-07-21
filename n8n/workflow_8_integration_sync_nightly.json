@@ -1,0 +1,12 @@
+{
+  "name": "Workflow 8 - Integration Sync Nightly",
+  "nodes": [
+    {"parameters": {"triggerTimes": {"item": [{"hour": 22, "minute": 0}]}}, "id": "Cron_Int", "name": "Cron Integration Sync", "type": "n8n-nodes-base.cron", "typeVersion": 1, "position": [200, 220]},
+    {"parameters": {"operation": "find", "collection": "users"}, "id": "Mongo_Users", "name": "Fetch Users", "type": "n8n-nodes-base.mongoDb", "typeVersion": 1, "position": [460, 220]},
+    {"parameters": {"url": "={{$env.BACKEND_BASE_URL}}/api/orchestration/internal/sync-integrations?user_id={{$json._id}}", "method": "POST", "sendHeaders": true, "headerParameters": {"parameters": [{"name": "x-event-token", "value": "={{$env.INTERNAL_EVENT_TOKEN}}"}] } }, "id": "HTTP_Sync", "name": "Sync Integrations", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4, "position": [740, 220]}
+  ],
+  "connections": {
+    "Cron Integration Sync": {"main": [[{"node":"Fetch Users","type":"main","index":0}]]},
+    "Fetch Users": {"main": [[{"node":"Sync Integrations","type":"main","index":0}]]}
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "name": "Workflow 5 - AI Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "ai-chat",
+        "httpMethod": "POST",
+        "responseMode": "responseNode"
+      },
+      "id": "Webhook_AIChat",
+      "name": "Webhook AI Chat",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        220,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $json || {};\nconst message = input.message || 'Help me decide what to study today';\nconst userName = input.user_name || 'Student';\nconst goal = input.goal || 'Not set';\nconst context = input.context || {};\n\nconst recentTasks = Array.isArray(context.recent_tasks) ? context.recent_tasks : [];\nconst recentChats = Array.isArray(context.recent_chats) ? context.recent_chats : [];\nconst burnout = context.burnout || 'UNKNOWN';\n\nconst taskSummary = recentTasks.length\n  ? recentTasks.map((t, i) => `${i + 1}. ${t.title || 'Untitled'} [${t.status || 'unknown'} | ${t.priority || 'medium'}]`).join('\\n')\n  : 'No recent tasks available.';\n\nconst chatSummary = recentChats.length\n  ? recentChats.map((c, i) => `${i + 1}. User: ${c.message || ''}\\n   Assistant: ${c.response || ''}`).join('\\n')\n  : 'No previous chat history.';\n\nconst prompt = `You are an adaptive career coach for a CS student. Use context when useful; if context is not useful, answer directly and clearly.\\n\\nStudent: ${userName}\\nGoal: ${goal}\\nBurnout Risk: ${burnout}\\n\\nRecent Tasks:\\n${taskSummary}\\n\\nPrevious Chats:\\n${chatSummary}\\n\\nCurrent User Question:\\n${message}\\n\\nResponse rules:\\n1) Keep response concise and actionable.\\n2) If factual question is asked, answer directly first.\\n3) Add one short next-step aligned to goal when relevant.`;\n\nreturn [{ json: { ...input, _model_prompt: prompt } }];"
+      },
+      "id": "Prepare_Prompt",
+      "name": "Prepare Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "user",
+              "content": "={{$json._model_prompt}}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        840,
+        260
+      ],
+      "id": "ab2aab7c-b511-4820-90ff-f5e4b2d8b561",
+      "name": "Message a model",
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = $json || {};\n\nfunction pickText(v) {\n  if (!v) return '';\n  if (typeof v === 'string') return v.trim();\n  if (Array.isArray(v)) {\n    for (const item of v) {\n      const t = pickText(item);\n      if (t) return t;\n    }\n    return '';\n  }\n  if (typeof v === 'object') {\n    const candidates = [\n      v.text,\n      v.output,\n      v.response,\n      v.reply,\n      v.content,\n      v.content?.parts?.[0]?.text,\n      v.message?.content,\n      v.kwargs?.content,\n      v.lc_kwargs?.content,\n      v.candidates?.[0]?.content?.parts?.[0]?.text,\n      v.candidates?.[0]?.content?.text,\n      v.generations?.[0]?.text,\n      v.generations?.[0]?.message?.content,\n      v.data?.text,\n      v.result\n    ];\n    for (const c of candidates) {\n      const t = pickText(c);\n      if (t) return t;\n    }\n  }\n  return '';\n}\n\nconst reply = pickText(out);\nconst rawExcerpt = JSON.stringify(out).slice(0, 1200);\n\nreturn [{\n  json: {\n    reply: reply || 'I could not generate a reply right now. Please try again.',\n    source: 'gemini',\n    model_used: 'models/gemini-2.5-flash',\n    debug_raw_excerpt: rawExcerpt\n  }\n}];"
+      },
+      "id": "Normalize_Output",
+      "name": "Normalize Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{$json}}"
+      },
+      "id": "Respond",
+      "name": "Respond Node",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1380,
+        260
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook AI Chat": {
+      "main": [
+        [
+          {
+            "node": "Prepare Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Prompt": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Normalize Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Output": {
+      "main": [
+        [
+          {
+            "node": "Respond Node",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}
